@@ -96,28 +96,34 @@ foreach ($dirName in @('Antigravity\User', 'Antigravity IDE\User')) {
 }
 
 $wbDir = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity IDE\resources\app\out\vs\code\electron-browser\workbench'
-$wbHtml = Join-Path $wbDir 'workbench.html'
-if (Test-Path $wbHtml) {
+$prodJson = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity IDE\resources\app\product.json'
+if (Test-Path $wbDir) {
   Copy-Item (Join-Path $packRoot 'ide\obsidian-prism-ide.css') $wbDir -Force
   Copy-Item (Join-Path $packRoot 'ide\obsidian-prism-ide.js') $wbDir -Force
-  if (-not (Test-Path "$wbHtml.bak")) { Copy-Item $wbHtml "$wbHtml.bak" -Force }
-  $html = Get-Content $wbHtml -Raw
   $tag = '<!-- OBSIDIAN-PRISM-IDE --><link rel="stylesheet" href="obsidian-prism-ide.css"><script src="obsidian-prism-ide.js"></script><!-- /OBSIDIAN-PRISM-IDE -->'
-  if ($html -notmatch 'OBSIDIAN-PRISM-IDE') {
-    $html = $html -replace '</html>', "$tag`n</html>"
-    Set-Content -Path $wbHtml -Value $html -Encoding UTF8
-  }
-  # Update product.json checksum so Antigravity IDE never shows "installation appears to be corrupt"
-  $prodJson = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity IDE\resources\app\product.json'
-  if (Test-Path $prodJson) {
+  $prodRaw = if (Test-Path $prodJson) {
     if (-not (Test-Path "$prodJson.bak")) { Copy-Item $prodJson "$prodJson.bak" -Force }
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    $hash = [Convert]::ToBase64String($sha.ComputeHash([System.IO.File]::ReadAllBytes($wbHtml))).TrimEnd('=')
-    $prodRaw = Get-Content $prodJson -Raw
-    $key = 'vs/code/electron-browser/workbench/workbench.html'
-    $prodRaw = [regex]::Replace($prodRaw, '("vs/code/electron-browser/workbench/workbench\.html"\s*:\s*")[^"]+(")', "`${1}$hash`${2}")
-    Set-Content -Path $prodJson -Value $prodRaw -Encoding UTF8 -NoNewline
+    Get-Content $prodJson -Raw
+  } else { $null }
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+
+  foreach ($htmlName in @('workbench.html', 'workbench-jetski-agent.html')) {
+    $wbHtml = Join-Path $wbDir $htmlName
+    if (Test-Path $wbHtml) {
+      if (-not (Test-Path "$wbHtml.bak")) { Copy-Item $wbHtml "$wbHtml.bak" -Force }
+      $html = Get-Content $wbHtml -Raw
+      if ($html -notmatch 'OBSIDIAN-PRISM-IDE') {
+        $html = $html -replace '</html>', "$tag`n</html>"
+        Set-Content -Path $wbHtml -Value $html -Encoding UTF8
+      }
+      if ($prodRaw) {
+        $hash = [Convert]::ToBase64String($sha.ComputeHash([System.IO.File]::ReadAllBytes($wbHtml))).TrimEnd('=')
+        $esc = [regex]::Escape("vs/code/electron-browser/workbench/$htmlName")
+        $prodRaw = [regex]::Replace($prodRaw, "(`"$esc`"\s*:\s*`")[^`"]+(`")", "`${1}$hash`${2}")
+      }
+    }
   }
+  if ($prodRaw) { Set-Content -Path $prodJson -Value $prodRaw -Encoding UTF8 -NoNewline }
 }
 
 Write-Host ""
