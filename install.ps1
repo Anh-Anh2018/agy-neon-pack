@@ -61,6 +61,25 @@ $hooksObj = @{
 } | ConvertTo-Json -Depth 6
 Set-Content -Path (Join-Path $notifyDir 'hooks.json') -Value $hooksObj -Encoding UTF8
 
+Write-Host "[5/5] Ap dung giao dien IDE (settings.json: Obsidian Neon + JetBrains Mono Ligatures)..." -ForegroundColor Cyan
+$ideSettingsSrc = Join-Path $packRoot 'ide\settings.json'
+$ideUserDir = Join-Path $env:APPDATA 'Antigravity\User'
+$ideSettingsDst = Join-Path $ideUserDir 'settings.json'
+if (Test-Path $ideSettingsSrc) {
+  New-Item -ItemType Directory -Force -Path $ideUserDir | Out-Null
+  $incoming = Get-Content $ideSettingsSrc -Raw | ConvertFrom-Json
+  $current = [ordered]@{}
+  if (Test-Path $ideSettingsDst) {
+    Copy-Item $ideSettingsDst "$ideSettingsDst.bak" -Force
+    try {
+      $parsed = Get-Content $ideSettingsDst -Raw | ConvertFrom-Json
+      foreach ($p in $parsed.PSObject.Properties) { $current[$p.Name] = $p.Value }
+    } catch {}
+  }
+  foreach ($p in $incoming.PSObject.Properties) { $current[$p.Name] = $p.Value }
+  $current | ConvertTo-Json -Depth 10 | Set-Content -Path $ideSettingsDst -Encoding UTF8
+}
+
 Write-Host ""
-Write-Host "HOAN TAT! Hay khoi dong lai Antigravity 1 lan de ap dung toan bo." -ForegroundColor Green
+Write-Host "HOAN TAT (IDE EDITION)! Hay khoi dong lai Antigravity 1 lan de ap dung toan bo." -ForegroundColor Green
 Write-Host "De mo Mini Dashboard (CPU/RAM + Pomodoro + Lo-Fi), chay file Start-Dashboard.bat." -ForegroundColor Green

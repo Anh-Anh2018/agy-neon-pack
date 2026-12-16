@@ -1,0 +1,28 @@
+{
+  "editor.fontFamily": "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+  "editor.fontLigatures": true,
+  "editor.cursorBlinking": "smooth",
+  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.smoothScrolling": true,
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": "active",
+  "terminal.integrated.fontFamily": "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+  "terminal.integrated.smoothScrolling": true,
+  "workbench.colorCustomizations": {
+    "editor.background": "#09090b",
+    "sideBar.background": "#0c0c10",
+    "activityBar.background": "#09090b",
+    "titleBar.activeBackground": "#09090b",
+    "statusBar.background": "#0e0e14",
+    "statusBar.foreground": "#c4b5fd",
+    "tab.activeBackground": "#13131c",
+    "tab.activeBorderTop": "#7c3aed",
+    "editorCursor.foreground": "#e884fc",
+    "editor.selectionBackground": "#2563eb44",
+    "editor.lineHighlightBackground": "#7c3aed18",
+    "panel.background": "#0b0b10",
+    "panel.border": "#7c3aed44",
+    "sideBar.border": "#7c3aed33",
+    "focusBorder": "#7c3aed"
+  }
+}
