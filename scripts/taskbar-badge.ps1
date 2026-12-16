@@ -155,7 +155,7 @@ if ($Action -eq 'done') {
 }
 
 if ($Action -eq 'debounce') {
-  Start-Sleep -Milliseconds 3000
+  Start-Sleep -Milliseconds 3500
   if ((Read-ActiveCount) -gt 0) { exit 0 }
   $curTok = if (Test-Path $pendingFile) { (Get-Content $pendingFile -Raw).Trim() } else { '' }
   if (-not $Token -or $curTok -ne $Token) { exit 0 }
