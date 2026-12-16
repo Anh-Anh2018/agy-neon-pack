@@ -61,23 +61,39 @@ $hooksObj = @{
 } | ConvertTo-Json -Depth 6
 Set-Content -Path (Join-Path $notifyDir 'hooks.json') -Value $hooksObj -Encoding UTF8
 
-Write-Host "[5/5] Ap dung giao dien IDE (settings.json: Obsidian Neon + JetBrains Mono Ligatures)..." -ForegroundColor Cyan
+Write-Host "[5/5] Ap dung giao dien IDE (settings.json + Pets + Neon Ripple vao Antigravity IDE)..." -ForegroundColor Cyan
 $ideSettingsSrc = Join-Path $packRoot 'ide\settings.json'
-$ideUserDir = Join-Path $env:APPDATA 'Antigravity\User'
-$ideSettingsDst = Join-Path $ideUserDir 'settings.json'
-if (Test-Path $ideSettingsSrc) {
-  New-Item -ItemType Directory -Force -Path $ideUserDir | Out-Null
-  $incoming = Get-Content $ideSettingsSrc -Raw | ConvertFrom-Json
-  $current = [ordered]@{}
-  if (Test-Path $ideSettingsDst) {
-    Copy-Item $ideSettingsDst "$ideSettingsDst.bak" -Force
-    try {
-      $parsed = Get-Content $ideSettingsDst -Raw | ConvertFrom-Json
-      foreach ($p in $parsed.PSObject.Properties) { $current[$p.Name] = $p.Value }
-    } catch {}
+foreach ($dirName in @('Antigravity\User', 'Antigravity IDE\User')) {
+  $ideUserDir = Join-Path $env:APPDATA $dirName
+  $ideSettingsDst = Join-Path $ideUserDir 'settings.json'
+  if (Test-Path $ideSettingsSrc) {
+    New-Item -ItemType Directory -Force -Path $ideUserDir | Out-Null
+    $incoming = Get-Content $ideSettingsSrc -Raw | ConvertFrom-Json
+    $current = [ordered]@{}
+    if (Test-Path $ideSettingsDst) {
+      Copy-Item $ideSettingsDst "$ideSettingsDst.bak" -Force
+      try {
+        $parsed = Get-Content $ideSettingsDst -Raw | ConvertFrom-Json
+        foreach ($p in $parsed.PSObject.Properties) { $current[$p.Name] = $p.Value }
+      } catch {}
+    }
+    foreach ($p in $incoming.PSObject.Properties) { $current[$p.Name] = $p.Value }
+    $current | ConvertTo-Json -Depth 10 | Set-Content -Path $ideSettingsDst -Encoding UTF8
   }
-  foreach ($p in $incoming.PSObject.Properties) { $current[$p.Name] = $p.Value }
-  $current | ConvertTo-Json -Depth 10 | Set-Content -Path $ideSettingsDst -Encoding UTF8
+}
+
+$wbDir = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity IDE\resources\app\out\vs\code\electron-browser\workbench'
+$wbHtml = Join-Path $wbDir 'workbench.html'
+if (Test-Path $wbHtml) {
+  Copy-Item (Join-Path $packRoot 'ide\obsidian-prism-ide.css') $wbDir -Force
+  Copy-Item (Join-Path $packRoot 'ide\obsidian-prism-ide.js') $wbDir -Force
+  if (-not (Test-Path "$wbHtml.bak")) { Copy-Item $wbHtml "$wbHtml.bak" -Force }
+  $html = Get-Content $wbHtml -Raw
+  $tag = '<!-- OBSIDIAN-PRISM-IDE --><link rel="stylesheet" href="obsidian-prism-ide.css"><script src="obsidian-prism-ide.js"></script><!-- /OBSIDIAN-PRISM-IDE -->'
+  if ($html -notmatch 'OBSIDIAN-PRISM-IDE') {
+    $html = $html -replace '</html>', "$tag`n</html>"
+    Set-Content -Path $wbHtml -Value $html -Encoding UTF8
+  }
 }
 
 Write-Host ""

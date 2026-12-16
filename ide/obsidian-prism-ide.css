@@ -1,0 +1,108 @@
+/* Obsidian Prism IDE — Neon Glass & Deep Dark Theme */
+:root {
+  --prism-bg: #09090b;
+  --prism-surface: #0e0e14;
+  --prism-blue: #2563eb;
+  --prism-violet: #7c3aed;
+  --prism-pink: #e884fc;
+}
+
+/* Ambient subtle cosmic glow on IDE workbench */
+.monaco-workbench {
+  background-color: var(--prism-bg) !important;
+  background-image:
+    radial-gradient(circle at 15% 5%, rgba(37, 99, 235, 0.10), transparent 40%),
+    radial-gradient(circle at 85% 95%, rgba(124, 58, 237, 0.12), transparent 45%) !important;
+}
+
+/* Glowing active tab & subtle violet borders */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active {
+  box-shadow: inset 0 2px 0 var(--prism-violet), 0 0 14px rgba(124, 58, 237, 0.25) !important;
+}
+
+/* Frosted glass menus, command palette & hover popups */
+.quick-input-widget,
+.monaco-menu-container,
+.monaco-hover {
+  backdrop-filter: blur(18px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  border: 1px solid rgba(124, 58, 237, 0.45) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), 0 0 20px rgba(124, 58, 237, 0.22) !important;
+}
+
+/* Neon gradient scrollbars */
+.monaco-scrollable-element > .scrollbar > .slider {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.55), rgba(124, 58, 237, 0.7), rgba(232, 132, 252, 0.55)) !important;
+  border-radius: 999px !important;
+}
+
+/* Neon click ripple */
+.prism-ide-ripple {
+  position: fixed;
+  pointer-events: none;
+  z-index: 999998;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.2);
+  border: 2px solid rgba(168, 85, 247, 0.85);
+  box-shadow: 0 0 16px rgba(37, 99, 235, 0.6), inset 0 0 10px rgba(232, 132, 252, 0.5);
+  animation: prismRippleOut 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes prismRippleOut {
+  0%   { opacity: 0.9; transform: translate(-50%, -50%) scale(0.2); }
+  100% { opacity: 0;   transform: translate(-50%, -50%) scale(5.2); }
+}
+
+/* Pixel Mascot Pet Dock above Status Bar */
+#prism-ide-pets {
+  position: fixed;
+  left: 56px;
+  right: 16px;
+  bottom: 22px;
+  height: 36px;
+  pointer-events: none;
+  z-index: 999997;
+  overflow: visible;
+}
+
+.prism-pet {
+  position: absolute;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  pointer-events: auto;
+  cursor: pointer;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 6px rgba(124, 58, 237, 0.45));
+  transition: transform 0.15s ease;
+}
+
+.prism-pet:hover {
+  filter: drop-shadow(0 0 10px rgba(232, 132, 252, 0.9));
+}
+
+.prism-pet.hop {
+  animation: prismPetHop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes prismPetHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45%      { transform: translateY(-16px) scale(1.12); }
+}
+
+.prism-pet-heart {
+  position: fixed;
+  pointer-events: none;
+  z-index: 999999;
+  font-size: 13px;
+  color: #f0abfc;
+  text-shadow: 0 0 8px #7c3aed;
+  animation: prismHeartUp 0.9s ease-out forwards;
+}
+
+@keyframes prismHeartUp {
+  0%   { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+  100% { opacity: 0; transform: translate(-50%, -28px) scale(1.25); }
+}
