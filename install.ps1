@@ -74,7 +74,7 @@ $hooksObj = @{
 } | ConvertTo-Json -Depth 6
 Set-Content -Path (Join-Path $notifyDir 'hooks.json') -Value $hooksObj -Encoding UTF8
 
-Write-Host "[5/5] Ap dung giao dien IDE (settings.json + Pets + Neon Ripple vao Antigravity IDE)..." -ForegroundColor Cyan
+Write-Host "[5/5] Ap dung giao dien IDE (settings.json: Obsidian Neon + JetBrains Mono Ligatures)..." -ForegroundColor Cyan
 $ideSettingsSrc = Join-Path $packRoot 'ide\settings.json'
 foreach ($dirName in @('Antigravity\User', 'Antigravity IDE\User')) {
   $ideUserDir = Join-Path $env:APPDATA $dirName
@@ -93,37 +93,6 @@ foreach ($dirName in @('Antigravity\User', 'Antigravity IDE\User')) {
     foreach ($p in $incoming.PSObject.Properties) { $current[$p.Name] = $p.Value }
     $current | ConvertTo-Json -Depth 10 | Set-Content -Path $ideSettingsDst -Encoding UTF8
   }
-}
-
-$wbDir = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity IDE\resources\app\out\vs\code\electron-browser\workbench'
-$prodJson = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity IDE\resources\app\product.json'
-if (Test-Path $wbDir) {
-  Copy-Item (Join-Path $packRoot 'ide\obsidian-prism-ide.css') $wbDir -Force
-  Copy-Item (Join-Path $packRoot 'ide\obsidian-prism-ide.js') $wbDir -Force
-  $tag = '<!-- OBSIDIAN-PRISM-IDE --><link rel="stylesheet" href="obsidian-prism-ide.css"><script src="obsidian-prism-ide.js"></script><!-- /OBSIDIAN-PRISM-IDE -->'
-  $prodRaw = if (Test-Path $prodJson) {
-    if (-not (Test-Path "$prodJson.bak")) { Copy-Item $prodJson "$prodJson.bak" -Force }
-    Get-Content $prodJson -Raw
-  } else { $null }
-  $sha = [System.Security.Cryptography.SHA256]::Create()
-
-  foreach ($htmlName in @('workbench.html', 'workbench-jetski-agent.html')) {
-    $wbHtml = Join-Path $wbDir $htmlName
-    if (Test-Path $wbHtml) {
-      if (-not (Test-Path "$wbHtml.bak")) { Copy-Item $wbHtml "$wbHtml.bak" -Force }
-      $html = Get-Content $wbHtml -Raw
-      if ($html -notmatch 'OBSIDIAN-PRISM-IDE') {
-        $html = $html -replace '</html>', "$tag`n</html>"
-        Set-Content -Path $wbHtml -Value $html -Encoding UTF8
-      }
-      if ($prodRaw) {
-        $hash = [Convert]::ToBase64String($sha.ComputeHash([System.IO.File]::ReadAllBytes($wbHtml))).TrimEnd('=')
-        $esc = [regex]::Escape("vs/code/electron-browser/workbench/$htmlName")
-        $prodRaw = [regex]::Replace($prodRaw, "(`"$esc`"\s*:\s*`")[^`"]+(`")", "`${1}$hash`${2}")
-      }
-    }
-  }
-  if ($prodRaw) { Set-Content -Path $prodJson -Value $prodRaw -Encoding UTF8 -NoNewline }
 }
 
 Write-Host ""
