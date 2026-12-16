@@ -1,7 +1,9 @@
-/* Obsidian Prism IDE — Stacked Pixel Pet Squad + Neon Click Ripple */
+/* Obsidian Prism IDE — Stacked Pixel Pet Squad + Neon Click Ripple (100% Trusted-Types Safe, zero innerHTML) */
 (function () {
   if (window.__prismIdeLoaded) return;
   window.__prismIdeLoaded = true;
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
 
   // 1. Neon Click Ripple
   window.addEventListener('pointerdown', (e) => {
@@ -13,68 +15,83 @@
     setTimeout(() => r.remove(), 580);
   }, { passive: true });
 
-  // 2. Obsidian Prism Squad (Orange Crab, White Dragon, Purple Cat stacked on top, Blue Whale, Mini Crab, Mini Cat)
+  // Helper: build crisp pixel-art SVG using pure DOM APIs (no innerHTML)
+  function makeSvg(vbW, vbH, w, h, rects) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
+    svg.setAttribute('width', String(w));
+    svg.setAttribute('height', String(h));
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    for (const [x, y, rw, rh, fill] of rects) {
+      const rect = document.createElementNS(SVG_NS, 'rect');
+      rect.setAttribute('x', String(x));
+      rect.setAttribute('y', String(y));
+      rect.setAttribute('width', String(rw));
+      rect.setAttribute('height', String(rh));
+      rect.setAttribute('fill', fill);
+      svg.appendChild(rect);
+    }
+    return svg;
+  }
+
+  // 2. Obsidian Prism 6-Pet Stacked Squad
   const PETS = [
     {
-      name: 'mini-crab', left: 10, bottom: 0, w: 22, h: 16, delay: '0s',
-      svg: `<svg viewBox="0 0 16 12" width="22" height="16" shape-rendering="crispEdges">
-        <rect x="2" y="3" width="12" height="6" fill="#d97757"/><rect x="4" y="4" width="2" height="2" fill="#141413"/><rect x="10" y="4" width="2" height="2" fill="#141413"/>
-        <rect x="0" y="5" width="2" height="3" fill="#c25e3e"/><rect x="14" y="5" width="2" height="3" fill="#c25e3e"/>
-        <rect x="3" y="9" width="2" height="2" fill="#b45334"/><rect x="11" y="9" width="2" height="2" fill="#b45334"/>
-      </svg>`
+      left: 10, bottom: 0, w: 22, h: 16, vbW: 16, vbH: 12, delay: '0s',
+      rects: [
+        [2,3,12,6,'#d97757'],[4,4,2,2,'#141413'],[10,4,2,2,'#141413'],
+        [0,5,2,3,'#c25e3e'],[14,5,2,3,'#c25e3e'],[3,9,2,2,'#b45334'],[11,9,2,2,'#b45334']
+      ]
     },
     {
-      name: 'crab', left: 36, bottom: 0, w: 36, h: 28, delay: '0.3s',
-      svg: `<svg viewBox="0 0 16 12" width="36" height="28" shape-rendering="crispEdges">
-        <rect x="2" y="2" width="12" height="8" fill="#d97757"/><rect x="0" y="5" width="2" height="3" fill="#c25e3e"/><rect x="14" y="5" width="2" height="3" fill="#c25e3e"/>
-        <rect x="4" y="4" width="2" height="2" fill="#141413"/><rect x="10" y="4" width="2" height="2" fill="#141413"/>
-        <rect x="3" y="10" width="2" height="2" fill="#b45334"/><rect x="7" y="10" width="2" height="2" fill="#b45334"/><rect x="11" y="10" width="2" height="2" fill="#b45334"/>
-      </svg>`
+      left: 36, bottom: 0, w: 36, h: 28, vbW: 16, vbH: 12, delay: '0.3s',
+      rects: [
+        [2,2,12,8,'#d97757'],[0,5,2,3,'#c25e3e'],[14,5,2,3,'#c25e3e'],
+        [4,4,2,2,'#141413'],[10,4,2,2,'#141413'],
+        [3,10,2,2,'#b45334'],[7,10,2,2,'#b45334'],[11,10,2,2,'#b45334']
+      ]
     },
     {
-      name: 'white-dragon', left: 78, bottom: 0, w: 36, h: 26, delay: '0.6s',
-      svg: `<svg viewBox="0 0 16 12" width="36" height="26" shape-rendering="crispEdges">
-        <rect x="2" y="2" width="12" height="8" fill="#e2e8f0"/><rect x="3" y="3" width="10" height="6" fill="#f8fafc"/>
-        <rect x="4" y="5" width="2" height="2" fill="#141413"/><rect x="10" y="5" width="2" height="2" fill="#141413"/>
-        <rect x="14" y="6" width="2" height="2" fill="#cbd5e1"/>
-        <rect x="3" y="10" width="2" height="2" fill="#94a3b8"/><rect x="11" y="10" width="2" height="2" fill="#94a3b8"/>
-      </svg>`
+      left: 78, bottom: 0, w: 36, h: 26, vbW: 16, vbH: 12, delay: '0.6s',
+      rects: [
+        [2,2,12,8,'#e2e8f0'],[3,3,10,6,'#f8fafc'],[4,5,2,2,'#141413'],[10,5,2,2,'#141413'],
+        [14,6,2,2,'#cbd5e1'],[3,10,2,2,'#94a3b8'],[11,10,2,2,'#94a3b8']
+      ]
     },
     {
-      name: 'purple-cat', left: 80, bottom: 24, w: 34, h: 28, delay: '0.15s',
-      svg: `<svg viewBox="0 0 16 14" width="34" height="28" shape-rendering="crispEdges">
-        <rect x="2" y="1" width="2" height="2" fill="#947fd6"/><rect x="12" y="1" width="2" height="2" fill="#947fd6"/>
-        <rect x="2" y="3" width="12" height="8" fill="#947fd6"/><rect x="4" y="5" width="2" height="2" fill="#141413"/><rect x="10" y="5" width="2" height="2" fill="#141413"/>
-        <rect x="14" y="4" width="2" height="4" fill="#735eb5"/>
-        <rect x="3" y="11" width="2" height="2" fill="#735eb5"/><rect x="11" y="11" width="2" height="2" fill="#735eb5"/>
-      </svg>`
+      left: 80, bottom: 24, w: 34, h: 28, vbW: 16, vbH: 14, delay: '0.15s',
+      rects: [
+        [2,1,2,2,'#947fd6'],[12,1,2,2,'#947fd6'],[2,3,12,8,'#947fd6'],
+        [4,5,2,2,'#141413'],[10,5,2,2,'#141413'],[14,4,2,4,'#735eb5'],
+        [3,11,2,2,'#735eb5'],[11,11,2,2,'#735eb5']
+      ]
     },
     {
-      name: 'blue-whale', left: 120, bottom: 0, w: 38, h: 28, delay: '0.45s',
-      svg: `<svg viewBox="0 0 16 12" width="38" height="28" shape-rendering="crispEdges">
-        <rect x="2" y="2" width="11" height="8" fill="#4e6fff"/><rect x="3" y="8" width="9" height="2" fill="#dbeafe"/>
-        <rect x="4" y="5" width="2" height="2" fill="#141413"/><rect x="10" y="5" width="2" height="2" fill="#141413"/>
-        <rect x="13" y="4" width="2" height="4" fill="#3450cf"/>
-      </svg>`
+      left: 120, bottom: 0, w: 38, h: 28, vbW: 16, vbH: 12, delay: '0.45s',
+      rects: [
+        [2,2,11,8,'#4e6fff'],[3,8,9,2,'#dbeafe'],[4,5,2,2,'#141413'],[10,5,2,2,'#141413'],
+        [13,4,2,4,'#3450cf']
+      ]
     },
     {
-      name: 'mini-stack', left: 164, bottom: 0, w: 28, h: 34, delay: '0.75s',
-      svg: `<svg viewBox="0 0 14 18" width="28" height="34" shape-rendering="crispEdges">
-        <rect x="2" y="2" width="10" height="6" fill="#947fd6"/><rect x="4" y="4" width="2" height="1" fill="#141413"/><rect x="8" y="4" width="2" height="1" fill="#141413"/>
-        <rect x="2" y="9" width="10" height="6" fill="#d97757"/><rect x="4" y="11" width="2" height="1" fill="#141413"/><rect x="8" y="11" width="2" height="1" fill="#141413"/>
-        <rect x="3" y="15" width="2" height="2" fill="#b45334"/><rect x="9" y="15" width="2" height="2" fill="#b45334"/>
-      </svg>`
+      left: 164, bottom: 0, w: 28, h: 34, vbW: 14, vbH: 18, delay: '0.75s',
+      rects: [
+        [2,2,10,6,'#947fd6'],[4,4,2,1,'#141413'],[8,4,2,1,'#141413'],
+        [2,9,10,6,'#d97757'],[4,11,2,1,'#141413'],[8,11,2,1,'#141413'],
+        [3,15,2,2,'#b45334'],[9,15,2,2,'#b45334']
+      ]
     }
   ];
 
   function mountPets() {
+    if (!document.body) { setTimeout(mountPets, 250); return; }
     if (document.getElementById('prism-ide-pets')) return;
+
     const dock = document.createElement('div');
     dock.id = 'prism-ide-pets';
     dock.title = 'Kéo để di chuyển đàn Pet';
     document.body.appendChild(dock);
 
-    // Restore saved position if user dragged it
     try {
       const saved = JSON.parse(localStorage.getItem('prismIdePetsPos') || 'null');
       if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') {
@@ -83,7 +100,7 @@
       }
     } catch {}
 
-    PETS.forEach((p) => {
+    for (const p of PETS) {
       const el = document.createElement('div');
       el.className = 'prism-pet';
       el.style.left = p.left + 'px';
@@ -91,7 +108,7 @@
       el.style.width = p.w + 'px';
       el.style.height = p.h + 'px';
       el.style.animationDelay = p.delay;
-      el.innerHTML = p.svg;
+      el.appendChild(makeSvg(p.vbW, p.vbH, p.w, p.h, p.rects));
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         el.classList.remove('hop');
@@ -106,9 +123,8 @@
         setTimeout(() => h.remove(), 920);
       });
       dock.appendChild(el);
-    });
+    }
 
-    // Drag to reposition anywhere over the chat composer
     let dragging = false, startX = 0, startY = 0, origRight = 26, origBottom = 136;
     dock.addEventListener('pointerdown', (e) => {
       dragging = true;
@@ -120,10 +136,8 @@
     });
     dock.addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      const nr = Math.max(4, origRight - (e.clientX - startX));
-      const nb = Math.max(24, origBottom - (e.clientY - startY));
-      dock.style.right = nr + 'px';
-      dock.style.bottom = nb + 'px';
+      dock.style.right = Math.max(4, origRight - (e.clientX - startX)) + 'px';
+      dock.style.bottom = Math.max(24, origBottom - (e.clientY - startY)) + 'px';
     });
     dock.addEventListener('pointerup', () => {
       if (!dragging) return;
