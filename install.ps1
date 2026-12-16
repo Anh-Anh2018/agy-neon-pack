@@ -94,6 +94,17 @@ if (Test-Path $wbHtml) {
     $html = $html -replace '</html>', "$tag`n</html>"
     Set-Content -Path $wbHtml -Value $html -Encoding UTF8
   }
+  # Update product.json checksum so Antigravity IDE never shows "installation appears to be corrupt"
+  $prodJson = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity IDE\resources\app\product.json'
+  if (Test-Path $prodJson) {
+    if (-not (Test-Path "$prodJson.bak")) { Copy-Item $prodJson "$prodJson.bak" -Force }
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $hash = [Convert]::ToBase64String($sha.ComputeHash([System.IO.File]::ReadAllBytes($wbHtml))).TrimEnd('=')
+    $prodRaw = Get-Content $prodJson -Raw
+    $key = 'vs/code/electron-browser/workbench/workbench.html'
+    $prodRaw = [regex]::Replace($prodRaw, '("vs/code/electron-browser/workbench/workbench\.html"\s*:\s*")[^"]+(")', "`${1}$hash`${2}")
+    Set-Content -Path $prodJson -Value $prodRaw -Encoding UTF8 -NoNewline
+  }
 }
 
 Write-Host ""
