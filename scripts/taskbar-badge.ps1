@@ -1,10 +1,28 @@
 param(
-  [ValidateSet('inc','clear','watch')]
-  [string]$Action = 'inc',
+  [ValidateSet('start','done','clear','watch')]
+  [string]$Action = 'done',
   [string]$SoundFile = ''
 )
 
-$stateFile = Join-Path $PSScriptRoot 'badge-count.txt'
+$stateFile  = Join-Path $PSScriptRoot 'badge-count.txt'
+$activeFile = Join-Path $PSScriptRoot 'active-sessions.json'
+
+function Read-ActiveCount {
+  if (-not (Test-Path $activeFile)) { return 0 }
+  try {
+    $obj = Get-Content $activeFile -Raw | ConvertFrom-Json
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    # Expire stale sessions older than 15 minutes
+    if (($now - [long]$obj.ts) -gt 900) { return 0 }
+    return [Math]::Max(0, [int]$obj.count)
+  } catch { return 0 }
+}
+
+function Write-ActiveCount([int]$n) {
+  $val = [Math]::Max(0, $n)
+  $json = @{ count = $val; ts = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } | ConvertTo-Json -Compress
+  Set-Content -Path $activeFile -Value $json -Force
+}
 
 $code = @"
 using System;
@@ -91,7 +109,18 @@ function Clear-AllBadges {
   }
 }
 
-if ($Action -eq 'clear') { Clear-AllBadges; exit 0 }
+if ($Action -eq 'clear') {
+  Write-ActiveCount 0
+  Clear-AllBadges
+  exit 0
+}
+
+if ($Action -eq 'start') {
+  $cur = Read-ActiveCount
+  Write-ActiveCount ($cur + 1)
+  Clear-AllBadges
+  exit 0
+}
 
 if ($Action -eq 'watch') {
   for ($i = 0; $i -lt 2400; $i++) {
@@ -104,7 +133,13 @@ if ($Action -eq 'watch') {
   exit 0
 }
 
-# Action == 'inc' (synced sound + badge in the exact same instant)
+# Action == 'done': decrement active sessions; ONLY notify when ALL sessions are finished (remaining == 0)
+$remaining = (Read-ActiveCount) - 1
+Write-ActiveCount $remaining
+if ($remaining -gt 0) {
+  exit 0
+}
+
 $handles = Get-AntiHandles
 $fg = [TaskbarBadge]::GetForegroundWindow()
 $isFocused = ($handles -contains $fg)

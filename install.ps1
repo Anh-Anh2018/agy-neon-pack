@@ -46,14 +46,14 @@ $hooksObj = @{
     PreInvocation = @(
       @{
         type = 'command'
-        command = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$badgeScript`" -Action clear"
+        command = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$badgeScript`" -Action start"
         timeout = 5
       }
     )
     PostInvocation = @(
       @{
         type = 'command'
-        command = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$badgeScript`" -Action inc -SoundFile `"$doneWav`""
+        command = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$badgeScript`" -Action done -SoundFile `"$doneWav`""
         timeout = 5
       }
     )
