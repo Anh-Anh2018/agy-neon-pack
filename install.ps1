@@ -1,0 +1,66 @@
+$ErrorActionPreference = 'Stop'
+$packRoot = $PSScriptRoot
+$homeDir = $env:USERPROFILE
+
+Write-Host "[1/4] Chep hinh nen 4K & video 60fps..." -ForegroundColor Cyan
+$wpDir = Join-Path $homeDir 'Pictures\ObsidianPrism'
+New-Item -ItemType Directory -Force -Path $wpDir | Out-Null
+Copy-Item (Join-Path $packRoot 'assets\wallpapers\*') $wpDir -Force
+$vidPath = Join-Path $wpDir 'obsidian_prism_live_60fps.mp4'
+
+Write-Host "[2/4] Ap dung cau hinh Obsidian Prism (Dark + Viet hoa + Mascot + Prism Bubble + Custom CSS)..." -ForegroundColor Cyan
+$prismDir = Join-Path $homeDir '.gemini\config\plugins\obsidian-prism'
+New-Item -ItemType Directory -Force -Path $prismDir | Out-Null
+Copy-Item (Join-Path $packRoot 'assets\config\config.json') $prismDir -Force
+Copy-Item (Join-Path $packRoot 'assets\config\custom.css') $prismDir -Force
+
+Write-Host "[3/4] Gan hinh nen video 60fps vao Obsidian Prism..." -ForegroundColor Cyan
+$wpSvc = Join-Path $prismDir 'vendor\wallpaper\wallpaper-service.mjs'
+if ((Get-Command node -ErrorAction SilentlyContinue) -and (Test-Path $wpSvc)) {
+  $wpSvcUrl = 'file:///' + ($wpSvc -replace '\\','/')
+  $vidEsc = $vidPath -replace '\\','\\'
+  node -e "import('$wpSvcUrl').then(m => { const p = m.resolveWallpaperConfigPath(); const cfg = m.createWallpaperService().getConfigSync(); const vid = '$vidEsc'; cfg.enabled = true; cfg.mediaPath = vid; cfg.path = vid; cfg.mediaType = 'video'; cfg.opacity = 0.48; cfg.blurPx = 1; cfg.dimOverlay = 0.35; cfg.slots.dark.source = { kind: 'local', builtinId: '', path: vid, steamId: '' }; cfg.slots.dark.exposure = 0.48; cfg.slots.dark.blurPx = 1; m.writeConfigFileAtomicSync(p, m.sanitizeStoredConfig(cfg)); })"
+} else {
+  Write-Host "  (Luu y: Hay cai Obsidian Prism truoc roi chay lai install.bat de tu gan video wallpaper)" -ForegroundColor Yellow
+}
+
+Write-Host "[4/4] Cai dat Hook am bao Sci-Fi + Badge so Taskbar (tu xoa khi xem)..." -ForegroundColor Cyan
+$notifyDir = Join-Path $homeDir '.gemini\config\plugins\obsidian-prism-notify'
+New-Item -ItemType Directory -Force -Path "$notifyDir\sfx","$notifyDir\scripts" | Out-Null
+Copy-Item (Join-Path $packRoot 'assets\sfx\*') "$notifyDir\sfx\" -Force
+Copy-Item (Join-Path $packRoot 'scripts\*') "$notifyDir\scripts\" -Force
+
+$pluginJson = @{
+  name = 'obsidian-prism-notify'
+  version = '1.0.0'
+  description = 'Sci-Fi completion chime & auto-clearing Taskbar badge for Antigravity'
+} | ConvertTo-Json -Depth 4
+Set-Content -Path (Join-Path $notifyDir 'plugin.json') -Value $pluginJson -Encoding UTF8
+
+$playScript = Join-Path $notifyDir 'scripts\play-sfx.ps1'
+$doneWav = Join-Path $notifyDir 'sfx\sfx-done.wav'
+$badgeScript = Join-Path $notifyDir 'scripts\taskbar-badge.ps1'
+
+$hooksObj = @{
+  'obsidian-prism-notify' = @{
+    PreInvocation = @(
+      @{
+        type = 'command'
+        command = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$badgeScript`" -Action clear"
+        timeout = 5
+      }
+    )
+    PostInvocation = @(
+      @{
+        type = 'command'
+        command = "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$badgeScript`" -Action inc -SoundFile `"$doneWav`""
+        timeout = 5
+      }
+    )
+  }
+} | ConvertTo-Json -Depth 6
+Set-Content -Path (Join-Path $notifyDir 'hooks.json') -Value $hooksObj -Encoding UTF8
+
+Write-Host ""
+Write-Host "HOAN TAT! Hay khoi dong lai Antigravity 1 lan de ap dung toan bo." -ForegroundColor Green
+Write-Host "De mo Mini Dashboard (CPU/RAM + Pomodoro + Lo-Fi), chay file Start-Dashboard.bat." -ForegroundColor Green

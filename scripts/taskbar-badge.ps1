@@ -1,0 +1,138 @@
+param(
+  [ValidateSet('inc','clear','watch')]
+  [string]$Action = 'inc',
+  [string]$SoundFile = ''
+)
+
+$stateFile = Join-Path $PSScriptRoot 'badge-count.txt'
+
+$code = @"
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
+
+public static class TaskbarBadge {
+  [ComImport, Guid("ea1afb91-9e28-4b86-90e9-9e9f8a5eefaf"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface ITaskbarList3 {
+    void HrInit();
+    void AddTab(IntPtr hwnd);
+    void DeleteTab(IntPtr hwnd);
+    void ActivateTab(IntPtr hwnd);
+    void SetActiveAlt(IntPtr hwnd);
+    void MarkFullscreenWindow(IntPtr hwnd, [MarshalAs(UnmanagedType.Bool)] bool fFullscreen);
+    void SetProgressValue(IntPtr hwnd, ulong ullCompleted, ulong ullTotal);
+    void SetProgressState(IntPtr hwnd, int tbpFlags);
+    void RegisterTab(IntPtr hwndTab, IntPtr hwndMDI);
+    void UnregisterTab(IntPtr hwndTab);
+    void SetTabOrder(IntPtr hwndTab, IntPtr hwndInsertBefore);
+    void SetTabActive(IntPtr hwndTab, IntPtr hwndMDI, uint dwReserved);
+    void ThumbBarAddButtons(IntPtr hwnd, uint cButtons, IntPtr pButtons);
+    void ThumbBarUpdateButtons(IntPtr hwnd, uint cButtons, IntPtr pButtons);
+    void ThumbBarSetImageList(IntPtr hwnd, IntPtr himl);
+    void SetOverlayIcon(IntPtr hwnd, IntPtr hIcon, [MarshalAs(UnmanagedType.LPWStr)] string pszDescription);
+    void SetThumbnailTooltip(IntPtr hwnd, [MarshalAs(UnmanagedType.LPWStr)] string pszTip);
+    void SetThumbnailClip(IntPtr hwnd, IntPtr prcClip);
+  }
+
+  [ComImport, Guid("56fdf344-fd6d-11d0-958a-006097c9a090"), ClassInterface(ClassInterfaceType.None)]
+  class TaskbarList {}
+
+  [DllImport("user32.dll", SetLastError = true)]
+  static extern bool DestroyIcon(IntPtr hIcon);
+
+  [DllImport("user32.dll")]
+  public static extern IntPtr GetForegroundWindow();
+
+  public static void SetBadge(IntPtr hwnd, int count) {
+    if (hwnd == IntPtr.Zero) return;
+    var tb = (ITaskbarList3)new TaskbarList();
+    tb.HrInit();
+    if (count <= 0) {
+      tb.SetOverlayIcon(hwnd, IntPtr.Zero, "");
+      return;
+    }
+    using (var bmp = new Bitmap(32, 32))
+    using (var g = Graphics.FromImage(bmp)) {
+      g.SmoothingMode = SmoothingMode.AntiAlias;
+      g.Clear(Color.Transparent);
+      using (var brush = new LinearGradientBrush(new Rectangle(0, 0, 32, 32), Color.FromArgb(239, 68, 68), Color.FromArgb(168, 85, 247), 45f)) {
+        g.FillEllipse(brush, 1, 1, 30, 30);
+      }
+      using (var pen = new Pen(Color.White, 2f)) {
+        g.DrawEllipse(pen, 2, 2, 28, 28);
+      }
+      string text = count > 9 ? "9+" : count.ToString();
+      using (var font = new Font("Segoe UI", text.Length > 1 ? 12f : 15f, FontStyle.Bold, GraphicsUnit.Pixel))
+      using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) {
+        g.DrawString(text, font, Brushes.White, new RectangleF(0, 0, 32, 32), sf);
+      }
+      IntPtr hIcon = bmp.GetHicon();
+      try {
+        tb.SetOverlayIcon(hwnd, hIcon, "Completed: " + count);
+      } finally {
+        DestroyIcon(hIcon);
+      }
+    }
+  }
+}
+"@
+
+Add-Type -TypeDefinition $code -ReferencedAssemblies System.Drawing
+
+function Get-AntiHandles {
+  @(Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { $_.MainWindowHandle })
+}
+
+function Clear-AllBadges {
+  Set-Content -Path $stateFile -Value '0' -Force
+  foreach ($h in (Get-AntiHandles)) {
+    [TaskbarBadge]::SetBadge($h, 0)
+  }
+}
+
+if ($Action -eq 'clear') { Clear-AllBadges; exit 0 }
+
+if ($Action -eq 'watch') {
+  for ($i = 0; $i -lt 2400; $i++) {
+    Start-Sleep -Milliseconds 250
+    $fg = [TaskbarBadge]::GetForegroundWindow()
+    $handles = Get-AntiHandles
+    if ($handles.Count -eq 0) { break }
+    if ($handles -contains $fg) { Clear-AllBadges; break }
+  }
+  exit 0
+}
+
+# Action == 'inc' (synced sound + badge in the exact same instant)
+$handles = Get-AntiHandles
+$fg = [TaskbarBadge]::GetForegroundWindow()
+$isFocused = ($handles -contains $fg)
+
+$player = $null
+if ($SoundFile -and (Test-Path $SoundFile)) {
+  $player = New-Object System.Media.SoundPlayer $SoundFile
+  $player.Load()
+}
+
+if ($isFocused) {
+  Clear-AllBadges
+  if ($player) { $player.PlaySync() }
+  exit 0
+}
+
+$count = 0
+if (Test-Path $stateFile) { [void][int]::TryParse((Get-Content $stateFile -Raw).Trim(), [ref]$count) }
+$count = [Math]::Min(99, $count + 1)
+Set-Content -Path $stateFile -Value ([string]$count) -Force
+
+# Fire chime (async) and set taskbar badge simultaneously
+if ($player) { $player.Play() }
+foreach ($h in $handles) { [TaskbarBadge]::SetBadge($h, $count) }
+
+Start-Process -WindowStyle Hidden -FilePath 'powershell.exe' -ArgumentList @(
+  '-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass',
+  '-File', $PSCommandPath, '-Action', 'watch'
+)
+
+if ($player) { Start-Sleep -Milliseconds 480 }

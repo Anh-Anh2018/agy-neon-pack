@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Obsidian Prism — Mini Dashboard</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --card: rgba(18, 18, 24, 0.78);
+    --border: rgba(124, 58, 237, 0.35);
+    --blue: #2563eb;
+    --violet: #7c3aed;
+    --pink: #e884fc;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, rgba(37,99,235,0.18), transparent 45%),
+                radial-gradient(circle at 85% 90%, rgba(124,58,237,0.2), transparent 50%),
+                var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 18px;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa, #f0abfc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .clock { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  }
+  .card h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .meter { margin-bottom: 10px; }
+  .meter:last-child { margin-bottom: 0; }
+  .meter-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar {
+    height: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--blue), var(--violet), var(--pink));
+    transition: width 0.45s ease;
+    width: 0%;
+  }
+  .pomo-time {
+    font-size: 40px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+    margin: 6px 0 12px;
+  }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  button {
+    background: rgba(124, 58, 237, 0.22);
+    border: 1px solid rgba(167, 139, 250, 0.4);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  button:hover {
+    background: rgba(124, 58, 237, 0.45);
+    box-shadow: 0 0 14px rgba(124, 58, 237, 0.45);
+  }
+  button.primary {
+    background: linear-gradient(90deg, var(--blue), var(--violet));
+    border-color: transparent;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  input[type="range"] { flex: 1; accent-color: var(--violet); }
+  .status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #52525b;
+    margin-right: 6px;
+  }
+  .status-dot.on {
+    background: #a855f7;
+    box-shadow: 0 0 10px #a855f7;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">OBSIDIAN PRISM // MINI DASHBOARD</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+
+  <div class="card">
+    <h2>CPU &amp; RAM Trực Tiếp</h2>
+    <div class="meter">
+      <div class="meter-top"><span>CPU</span><span id="cpuVal">--%</span></div>
+      <div class="bar"><div class="fill" id="cpuBar"></div></div>
+    </div>
+    <div class="meter">
+      <div class="meter-top"><span>RAM</span><span id="ramVal">--%</span></div>
+      <div class="bar"><div class="fill" id="ramBar"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Đồng Hồ Pomodoro</h2>
+    <div class="pomo-time" id="pomoDisplay">25:00</div>
+    <div class="row">
+      <button class="primary" id="pomoToggle">Bắt đầu</button>
+      <button id="pomoReset">Đặt lại</button>
+      <button data-min="25">25m</button>
+      <button data-min="15">15m</button>
+      <button data-min="5">5m</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="status-dot" id="lofiDot"></span>Lo-Fi Chill &amp; Mưa Đêm (Offline)</h2>
+    <div class="row">
+      <button class="primary" id="lofiToggle">Bật Lo-Fi</button>
+      <button id="rainToggle">Bật Tiếng Mưa</button>
+    </div>
+    <div class="slider-row">
+      <span>Âm lượng</span>
+      <input type="range" id="vol" min="0" max="100" value="35" />
+    </div>
+  </div>
+
+<script>
+  // Live clock
+  const updateClock = () => {
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString('vi-VN');
+  };
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // Live CPU/RAM polling
+  async function pollStats() {
+    try {
+      const r = await fetch('/api/stats');
+      const d = await r.json();
+      document.getElementById('cpuVal').textContent = `${d.cpuPct}% (${d.cores} luồng)`;
+      document.getElementById('cpuBar').style.width = `${d.cpuPct}%`;
+      document.getElementById('ramVal').textContent = `${d.ramPct}% (${d.usedGb} / ${d.totalGb} GB)`;
+      document.getElementById('ramBar').style.width = `${d.ramPct}%`;
+    } catch {}
+  }
+  pollStats();
+  setInterval(pollStats, 1500);
+
+  // Pomodoro
+  let pomoSec = 25 * 60, pomoBase = 25 * 60, pomoTimer = null;
+  const pomoDisplay = document.getElementById('pomoDisplay');
+  const pomoToggle = document.getElementById('pomoToggle');
+  function renderPomo() {
+    const m = String(Math.floor(pomoSec / 60)).padStart(2, '0');
+    const s = String(pomoSec % 60).padStart(2, '0');
+    pomoDisplay.textContent = `${m}:${s}`;
+  }
+  pomoToggle.onclick = () => {
+    if (pomoTimer) {
+      clearInterval(pomoTimer);
+      pomoTimer = null;
+      pomoToggle.textContent = 'Tiếp tục';
+    } else {
+      pomoToggle.textContent = 'Tạm dừng';
+      pomoTimer = setInterval(() => {
+        if (pomoSec > 0) { pomoSec--; renderPomo(); }
+        else { clearInterval(pomoTimer); pomoTimer = null; pomoToggle.textContent = 'Bắt đầu'; playChime(); }
+      }, 1000);
+    }
+  };
+  document.getElementById('pomoReset').onclick = () => {
+    clearInterval(pomoTimer); pomoTimer = null; pomoSec = pomoBase; renderPomo(); pomoToggle.textContent = 'Bắt đầu';
+  };
+  document.querySelectorAll('[data-min]').forEach(btn => {
+    btn.onclick = () => {
+      clearInterval(pomoTimer); pomoTimer = null;
+      pomoBase = Number(btn.dataset.min) * 60; pomoSec = pomoBase;
+      renderPomo(); pomoToggle.textContent = 'Bắt đầu';
+    };
+  });
+
+  // Web Audio Lo-fi + Rain Synth (100% offline)
+  let actx = null, master = null, lofiInt = null, rainNode = null, rainGain = null;
+  const volEl = document.getElementById('vol');
+  function ensureAudio() {
+    if (!actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      master = actx.createGain();
+      master.gain.value = Number(volEl.value) / 100;
+      master.connect(actx.destination);
+    }
+    if (actx.state === 'suspended') actx.resume();
+  }
+  volEl.oninput = () => { if (master) master.gain.value = Number(volEl.value) / 100; };
+
+  function playChime() {
+    ensureAudio();
+    const now = actx.currentTime;
+    [880, 1318.5].forEach((freq, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.001, now + i * 0.12);
+      g.gain.exponentialRampToValueAtTime(0.25, now + i * 0.12 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.8);
+      o.connect(g); g.connect(master);
+      o.start(now + i * 0.12); o.stop(now + i * 0.12 + 0.85);
+    });
+  }
+
+  const chords = [
+    [220.0, 261.63, 329.63, 392.0], // Am7
+    [174.61, 220.0, 261.63, 329.63], // Fmaj7
+    [196.0, 246.94, 293.66, 349.23], // G7
+    [164.81, 196.0, 246.94, 293.66], // Em7
+  ];
+  let chordIdx = 0;
+  function playChord() {
+    const now = actx.currentTime;
+    const notes = chords[chordIdx++ % chords.length];
+    notes.forEach((f, idx) => {
+      const o = actx.createOscillator(), flt = actx.createBiquadFilter(), g = actx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = f;
+      flt.type = 'lowpass';
+      flt.frequency.value = 620;
+      g.gain.setValueAtTime(0.0001, now + idx * 0.04);
+      g.gain.linearRampToValueAtTime(0.09, now + idx * 0.04 + 0.25);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+      o.connect(flt); flt.connect(g); g.connect(master);
+      o.start(now + idx * 0.04); o.stop(now + 2.9);
+    });
+  }
+
+  const lofiToggle = document.getElementById('lofiToggle');
+  const lofiDot = document.getElementById('lofiDot');
+  lofiToggle.onclick = () => {
+    ensureAudio();
+    if (lofiInt) {
+      clearInterval(lofiInt); lofiInt = null;
+      lofiToggle.textContent = 'Bật Lo-Fi';
+      if (!rainNode) lofiDot.classList.remove('on');
+    } else {
+      playChord();
+      lofiInt = setInterval(playChord, 3000);
+      lofiToggle.textContent = 'Tắt Lo-Fi';
+      lofiDot.classList.add('on');
+    }
+  };
+
+  const rainToggle = document.getElementById('rainToggle');
+  rainToggle.onclick = () => {
+    ensureAudio();
+    if (rainNode) {
+      rainNode.stop(); rainNode.disconnect(); rainNode = null;
+      rainToggle.textContent = 'Bật Tiếng Mưa';
+      if (!lofiInt) lofiDot.classList.remove('on');
+    } else {
+      const buf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      rainNode = actx.createBufferSource();
+      rainNode.buffer = buf;
+      rainNode.loop = true;
+      const flt = actx.createBiquadFilter();
+      flt.type = 'bandpass'; flt.frequency.value = 900; flt.Q.value = 0.7;
+      rainGain = actx.createGain(); rainGain.gain.value = 0.08;
+      rainNode.connect(flt); flt.connect(rainGain); rainGain.connect(master);
+      rainNode.start();
+      rainToggle.textContent = 'Tắt Tiếng Mưa';
+      lofiDot.classList.add('on');
+    }
+  };
+</script>
+</body>
+</html>

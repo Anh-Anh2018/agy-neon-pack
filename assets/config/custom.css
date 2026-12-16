@@ -1,0 +1,50 @@
+/* Obsidian Prism - Custom Cyberpunk Neon Glass Theme */
+:root {
+  --prism-neon-blue: #2563eb;
+  --prism-neon-violet: #7c3aed;
+  --prism-neon-pink: #e884fc;
+}
+
+/* Deep glassmorphism surfaces */
+[data-ag-composer],
+.ag-composer,
+[role="dialog"],
+[role="menu"] {
+  backdrop-filter: blur(18px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+}
+
+/* Subtle animated neon border glow on focused composer */
+[data-ag-composer]:focus-within,
+.ag-composer:focus-within {
+  box-shadow:
+    0 0 0 1px rgba(124, 58, 237, 0.55),
+    0 0 22px rgba(37, 99, 235, 0.28),
+    0 0 42px rgba(232, 132, 252, 0.14) !important;
+  transition: box-shadow 0.25s ease !important;
+}
+
+/* Glowing slim scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.55), rgba(124, 58, 237, 0.65), rgba(232, 132, 252, 0.55));
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.85), rgba(139, 92, 246, 0.9), rgba(240, 171, 252, 0.85));
+}
+
+/* Crisp glowing code blocks */
+pre {
+  border: 1px solid rgba(124, 58, 237, 0.25) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
+}
