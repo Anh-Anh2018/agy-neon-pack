@@ -1,18 +1,19 @@
 param(
-  [ValidateSet('start','done','clear','watch')]
+  [ValidateSet('start','done','debounce','clear','watch')]
   [string]$Action = 'done',
-  [string]$SoundFile = ''
+  [string]$SoundFile = '',
+  [string]$Token = ''
 )
 
-$stateFile  = Join-Path $PSScriptRoot 'badge-count.txt'
-$activeFile = Join-Path $PSScriptRoot 'active-sessions.json'
+$stateFile   = Join-Path $PSScriptRoot 'badge-count.txt'
+$activeFile  = Join-Path $PSScriptRoot 'active-sessions.json'
+$pendingFile = Join-Path $PSScriptRoot 'pending-token.txt'
 
 function Read-ActiveCount {
   if (-not (Test-Path $activeFile)) { return 0 }
   try {
     $obj = Get-Content $activeFile -Raw | ConvertFrom-Json
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-    # Expire stale sessions older than 15 minutes
     if (($now - [long]$obj.ts) -gt 900) { return 0 }
     return [Math]::Max(0, [int]$obj.count)
   } catch { return 0 }
@@ -111,11 +112,14 @@ function Clear-AllBadges {
 
 if ($Action -eq 'clear') {
   Write-ActiveCount 0
+  Set-Content -Path $pendingFile -Value '' -Force
   Clear-AllBadges
   exit 0
 }
 
 if ($Action -eq 'start') {
+  # Cancel any pending chime immediately because a new step/session just started
+  Set-Content -Path $pendingFile -Value '' -Force
   $cur = Read-ActiveCount
   Write-ActiveCount ($cur + 1)
   Clear-AllBadges
@@ -133,41 +137,57 @@ if ($Action -eq 'watch') {
   exit 0
 }
 
-# Action == 'done': decrement active sessions; ONLY notify when ALL sessions are finished (remaining == 0)
-$remaining = (Read-ActiveCount) - 1
-Write-ActiveCount $remaining
-if ($remaining -gt 0) {
+if ($Action -eq 'done') {
+  $remaining = (Read-ActiveCount) - 1
+  Write-ActiveCount $remaining
+  if ($remaining -gt 0) { exit 0 }
+
+  # Debounce 3.5s: only chime + badge if NO new step/session starts within 3.5s
+  $tok = [Guid]::NewGuid().ToString('N')
+  Set-Content -Path $pendingFile -Value $tok -Force
+  $args = @(
+    '-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass',
+    '-File', $PSCommandPath, '-Action', 'debounce', '-Token', $tok
+  )
+  if ($SoundFile) { $args += @('-SoundFile', $SoundFile) }
+  Start-Process -WindowStyle Hidden -FilePath 'powershell.exe' -ArgumentList $args
   exit 0
 }
 
-$handles = Get-AntiHandles
-$fg = [TaskbarBadge]::GetForegroundWindow()
-$isFocused = ($handles -contains $fg)
+if ($Action -eq 'debounce') {
+  Start-Sleep -Milliseconds 3500
+  if ((Read-ActiveCount) -gt 0) { exit 0 }
+  $curTok = if (Test-Path $pendingFile) { (Get-Content $pendingFile -Raw).Trim() } else { '' }
+  if (-not $Token -or $curTok -ne $Token) { exit 0 }
 
-$player = $null
-if ($SoundFile -and (Test-Path $SoundFile)) {
-  $player = New-Object System.Media.SoundPlayer $SoundFile
-  $player.Load()
+  $handles = Get-AntiHandles
+  $fg = [TaskbarBadge]::GetForegroundWindow()
+  $isFocused = ($handles -contains $fg)
+
+  $player = $null
+  if ($SoundFile -and (Test-Path $SoundFile)) {
+    $player = New-Object System.Media.SoundPlayer $SoundFile
+    $player.Load()
+  }
+
+  if ($isFocused) {
+    Clear-AllBadges
+    if ($player) { $player.PlaySync() }
+    exit 0
+  }
+
+  $count = 0
+  if (Test-Path $stateFile) { [void][int]::TryParse((Get-Content $stateFile -Raw).Trim(), [ref]$count) }
+  $count = [Math]::Min(99, $count + 1)
+  Set-Content -Path $stateFile -Value ([string]$count) -Force
+
+  if ($player) { $player.Play() }
+  foreach ($h in $handles) { [TaskbarBadge]::SetBadge($h, $count) }
+
+  Start-Process -WindowStyle Hidden -FilePath 'powershell.exe' -ArgumentList @(
+    '-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass',
+    '-File', $PSCommandPath, '-Action', 'watch'
+  )
+
+  if ($player) { Start-Sleep -Milliseconds 480 }
 }
-
-if ($isFocused) {
-  Clear-AllBadges
-  if ($player) { $player.PlaySync() }
-  exit 0
-}
-
-$count = 0
-if (Test-Path $stateFile) { [void][int]::TryParse((Get-Content $stateFile -Raw).Trim(), [ref]$count) }
-$count = [Math]::Min(99, $count + 1)
-Set-Content -Path $stateFile -Value ([string]$count) -Force
-
-# Fire chime (async) and set taskbar badge simultaneously
-if ($player) { $player.Play() }
-foreach ($h in $handles) { [TaskbarBadge]::SetBadge($h, $count) }
-
-Start-Process -WindowStyle Hidden -FilePath 'powershell.exe' -ArgumentList @(
-  '-NoProfile','-WindowStyle','Hidden','-ExecutionPolicy','Bypass',
-  '-File', $PSCommandPath, '-Action', 'watch'
-)
-
-if ($player) { Start-Sleep -Milliseconds 480 }
