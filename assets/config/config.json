@@ -70,7 +70,7 @@
   "uiFontCustom": "",
   "terminalFont": "default",
   "terminalFontCustom": "",
-  "promptEnhancer": "on",
+  "promptEnhancer": "off",
   "contextGuard": "on",
   "compactThreshold": "80",
   "telemetryMetrics": "",
