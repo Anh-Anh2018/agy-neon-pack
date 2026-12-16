@@ -14,6 +14,19 @@ New-Item -ItemType Directory -Force -Path $prismDir | Out-Null
 Copy-Item (Join-Path $packRoot 'assets\config\config.json') $prismDir -Force
 Copy-Item (Join-Path $packRoot 'assets\config\custom.css') $prismDir -Force
 
+# Patch Obsidian Prism shortcut-flags.cjs so its native daemon also attaches to Antigravity IDE.exe
+$sfPath = Join-Path $prismDir 'src\platform\shortcut-flags.cjs'
+if (Test-Path $sfPath) {
+  $sfRaw = Get-Content $sfPath -Raw
+  $sfRaw = $sfRaw.Replace("return base === 'antigravity.exe';", "return base === 'antigravity.exe' || base === 'antigravity ide.exe';")
+  $sfRaw = $sfRaw.Replace("baseImg === 'antigravity.exe' ||", "baseImg === 'antigravity.exe' ||`n    baseImg === 'antigravity ide.exe' ||")
+  Set-Content -Path $sfPath -Value $sfRaw -Encoding UTF8 -NoNewline
+  if (Get-Command node -ErrorAction SilentlyContinue) {
+    $cdpJs = (Join-Path $prismDir 'cdp.js') -replace '\\','/'
+    node -e "require('$cdpJs').ensureAntigravityShortcutsCdpFlag()" 2>$null
+  }
+}
+
 Write-Host "[3/4] Gan hinh nen video 60fps vao Obsidian Prism..." -ForegroundColor Cyan
 $wpSvc = Join-Path $prismDir 'vendor\wallpaper\wallpaper-service.mjs'
 if ((Get-Command node -ErrorAction SilentlyContinue) -and (Test-Path $wpSvc)) {
